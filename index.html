@@ -101,6 +101,7 @@ function home(){
   <h2>אילו ימים?</h2>
   <div class="chips" id="days">${[1,2,3,4,5,6,7].map(d=>`<button class="chip ${state.days.includes(d)?'on':''}" data-d="${d}">יום ${d}</button>`).join('')}
   <button class="chip" data-d="all">הכל</button></div>
+  <p id="ready" class="sub" style="margin:6px 0 0;font-weight:600">⏳ בודקת אם נשמר לטיסה…</p>
   <p class="sub" style="margin-top:10px">${pool().length} כרטיסים נבחרו · ${known} כבר יודעת</p>
   <div class="grid">
     <button class="btn main" style="grid-column:1/-1" onclick="startCards(pool())">כרטיסיות<small>הופכים, ומסמנים ידעתי / עוד לא</small></button>
@@ -249,7 +250,15 @@ function g6(){
 }
 
 home();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+async function checkReady(){
+  const el=document.getElementById('ready');if(!el)return;
+  try{const ks=await caches.keys();let ok=false;for(const k of ks){if(await (await caches.open(k)).match('index.html'))ok=true}
+    el.textContent=ok?'✅ שמור לטיסה: עובד בלי אינטרנט':'⏳ עוד לא נשמר. השאירי פתוח עם אינטרנט כמה שניות';
+    el.style.color=ok?'#2F7D6B':'#C2533A';if(!ok)setTimeout(checkReady,1500)}catch(e){el.textContent='⚠️ אין שמירה לטיסה בדפדפן הזה'}
+}
+const _home=home;home=function(){_home();checkReady()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(checkReady);
+checkReady();
 </script>
 </body>
 </html>
